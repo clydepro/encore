@@ -31,9 +31,10 @@ The release process moves the section into a dated, bracketed version heading.
   deaths cost exactly their own track; a reconnecting phone is answered with a snapshot, not a
   replay. The previously decorative `library.artists`, `library.albums` and `activity.sse_clients`
   profile fields now have consumers (#52's class, in the suite's own data), `tests/unit/test_party_scenario.py`
-  fails if one ever stops being read, and CI runs the whole directory nightly against the baseline
-  profile in the `long-running` job. Wall clock on the reference hardware: an hour of party in
-  about four minutes.
+  fails if one ever stops being read, and CI runs the whole directory nightly in the `long-running`
+  job. Wall clock, measured: the baseline hour of party — 24,500 guest requests, 4,800 appends,
+  40 open streams — is about 42 minutes on the development machine, corpus build included; the
+  nightly job budgets 120.
 - MusicBrainz has a configuration home, and the default is *on* (SAPRS 6.6, 6.7, ADR-016, [#57](https://github.com/clydepro/encore/issues/57)).
   `config.yaml` grows a `builder:` section — `musicbrainz: true`, `album_art: true` — and an
   ordinary `encore-builder`, run by nobody in particular, now fills a gap and fetches a cover
