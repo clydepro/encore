@@ -14,6 +14,26 @@ The release process moves the section into a dated, bracketed version heading.
 
 ### Added
 
+- The Party Simulation driver (AIG 21 step 16, [#67](https://github.com/clydepro/encore/issues/67),
+  SAPRS 14.11-14.13): `tests/party_simulation/test_party_simulation.py` now runs the profiles
+  instead of describing them, and its bootstrap skip is gone. A seeded planner
+  (`tests/support/party_scenario.py`) turns a profile plus a corpus into one frozen schedule —
+  every guest action, operator action and fault with its minute attached — and an executor
+  (`tests/support/party_sim.py`) carries it out against the composed appliance: the baseline
+  party's 40 guests are 40 concurrent HTTP clients each holding a real `/events` stream,
+  the library is the 15,000-song `library.db` the fixture published with the real Builder, and
+  the only fiction left is the clock, which `test_the_party_is_the_party_the_profile_asked_for`
+  states in numbers. The ledgers close against the database, the bus and the streams at once:
+  every request answered, every accepted append present exactly once — with a distinction the
+  suite learned from the rows themselves, that a removal *marks* a queue row and only a clear
+  *deletes* one — what started a subsequence of what arrived, and the sentinel guest's stream
+  carrying one `SongQueued` frame per accepted request, no resync, nothing dropped. Engine
+  deaths cost exactly their own track; a reconnecting phone is answered with a snapshot, not a
+  replay. The previously decorative `library.artists`, `library.albums` and `activity.sse_clients`
+  profile fields now have consumers (#52's class, in the suite's own data), `tests/unit/test_party_scenario.py`
+  fails if one ever stops being read, and CI runs the whole directory nightly against the baseline
+  profile in the `long-running` job. Wall clock on the reference hardware: an hour of party in
+  about four minutes.
 - MusicBrainz has a configuration home, and the default is *on* (SAPRS 6.6, 6.7, ADR-016, [#57](https://github.com/clydepro/encore/issues/57)).
   `config.yaml` grows a `builder:` section — `musicbrainz: true`, `album_art: true` — and an
   ordinary `encore-builder`, run by nobody in particular, now fills a gap and fetches a cover
