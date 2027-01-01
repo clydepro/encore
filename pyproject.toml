@@ -280,6 +280,16 @@ markers = [
 ]
 filterwarnings = ["error"]
 
+[tool.uv.audit]
+# GitHub advisories are scanned by `uv audit` in the Security workflow (issue #65).
+# Pillow 13.0.0 carries GHSA-rr9w-vmjp-9cg9 (`ImageMath` integer division → hardware
+# exception) with *no fix version published*. Encore never runs `ImageMath` — Pillow is
+# used to decode, resize and re-encode album artwork (apps/builder/artwork.py) — so the
+# advisory names a primitive this product does not execute. `ignore-until-fixed` (not
+# `ignore`) means the audit goes red again the day a fixed release exists, which is the
+# correct expiry: this line is a parking spot with a timer, not a permanent exemption.
+ignore-until-fixed = ["GHSA-rr9w-vmjp-9cg9"]
+
 [tool.coverage.run]
 source = ["encore"]
 branch = true
