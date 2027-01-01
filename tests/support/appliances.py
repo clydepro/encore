@@ -20,6 +20,7 @@ from pathlib import Path
 
 from apps.server.appliance import Appliance, build
 from encore.config.models import EncoreConfig, PathsConfig, QueueConfig
+from encore.utilities.clock import Clock
 from tests.support.mpv import FakeEngine
 
 
@@ -32,8 +33,19 @@ def composed_appliance(
     temp_dir: Path | None = None,
     max_items: int = 8,
     launcher: FakeEngine | None = None,
+    clock: Clock | None = None,
+    admin_password: str | None = None,
 ) -> Appliance:
-    """An appliance over two real databases, with mock playback, not yet started."""
+    """An appliance over two real databases, with mock playback, not yet started.
+
+    `clock` and `admin_password` pass straight through to `build` for the Party
+    Simulation driver (SAPRS 14.11, AIG 21 step 16), which owns the party's time the
+    way `test_queue_and_playback.py`'s `Clock` does — supervisor restart backoff reads
+    the injected clock (`encore/playback/supervisor.py`), so an engine that died at
+    20:00:00 is legitimately alive again at 20:00:01 — and which needs the operator
+    credential to exist before the first minute, because an operator who cannot sign
+    in is a profile field that is not being exercised.
+    """
 
     engine = launcher or FakeEngine()
     return build(
@@ -48,6 +60,8 @@ def composed_appliance(
             queue=QueueConfig(max_items=max_items),
         ),
         launcher=engine,
+        clock=clock,
+        admin_password=admin_password,
     )
 
 

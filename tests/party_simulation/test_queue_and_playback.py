@@ -1,7 +1,8 @@
 """A bounded party over the queue, the engine and both databases (SAPRS 14.11, AIG 18).
 
-The full driver — 15,000 songs, hundreds of guests, SSE clients coming and going — arrives
-with milestone 16. What lands here is the part of that idea that can be honest today: the
+The full driver — 15,000 songs, hundreds of guests, SSE clients coming and going — arrived
+with milestone 16 (`test_party_simulation.py`). What landed here first, and stays, is the part
+of that idea that does not need scale to be honest: the
 *shape* of a party, run against the real queue and the real playback state machine, with the
 rates taken from `profiles/baseline.toml` rather than invented, and the library being the
 seven-track corpus the Builder makes in a second instead of fifteen thousand.

@@ -165,8 +165,19 @@ exactly one bucket, the songs heard are a subsequence of the songs asked for, a
 duplicate plays twice, and nothing is left `Playing`. That is the failure mode this
 suite exists for, and it does not need 15,000 files to show up.
 
-What is not here: HTTP, SSE, browsing, and the 15,000-song corpus. `test_party_simulation.py`
-says so in its skip reason, and the full driver lands with milestone 16.
+What was not here, until milestone 16, was scale: HTTP, SSE, browsing, and the 15,000-song
+corpus. `test_party_simulation.py` is that driver now. A seeded planner
+(`tests/support/party_scenario.py`) resolves a profile's rates into one frozen schedule —
+which guest searches for which album in which minute, when the operator skips, when mpv
+dies, which phone reconnects — and an executor (`tests/support/party_sim.py`) carries it out
+against the composed appliance: `profile.guests` concurrent HTTP clients, each holding an
+`/events` stream, over a `library.db` the fixture built with the real Builder. The ledger it
+closes is the bounded files' ledger with the web layer added: every request answered, every
+accepted append present in the rows exactly once (marking and deleting being different
+verbs, and the party knowing which is which), what started a subsequence of what arrived,
+and the sentinel's stream carrying one `SongQueued` frame per accepted request. The run is
+minutes of wall clock against an hour of simulated party — the compression is the one
+fiction, and `test_the_party_is_the_party_the_profile_asked_for` states it in numbers.
 
 ## The installer (SAPRS Chapter 13, AIG 15)
 

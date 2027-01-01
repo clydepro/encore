@@ -34,14 +34,21 @@ pytest tests/party_simulation --run-slow \
 
 ## Status
 
-`test_queue_and_playback.py` runs a **bounded** party today: six minutes of the baseline
-profile's rates — guests queueing, an administrator skipping, mpv dying twice — against the
-real queue, the real playback state machine and both databases. It asserts accounting and
-order rather than latency, because those are the failures a queue can produce at any size:
-a request that vanished, a song that played twice, a list that reordered itself during a
-restart.
+The driver landed with milestone 16 (AIG 21), and this directory now holds both halves of
+the claim:
 
-What is missing is scale, not assertions: no HTTP, no SSE, no browsing, and the seven-track
-test corpus instead of 15,000 songs. The driver that reads `--party-profile` end to end
-arrives with milestone 16 (AIG 21); `test_party_simulation.py` keeps its skip until then, and
-the day the corpus grows this directory's job is to raise MINUTES, not to start again.
+- `test_queue_and_playback.py` and `test_admin_in_the_room.py` run **bounded** parties —
+  minutes of the baseline profile's rates against the real queue, playback state machine
+  and both databases, below the web layer. They are the files that argue *what* a closed
+  ledger is, in seven tracks' worth of vocabulary.
+- `test_party_simulation.py` runs the profiles themselves, over HTTP and SSE, against the
+  composed appliance and a fixture-built 15,000-song `library.db`: `profile.guests`
+  concurrent clients each holding an `/events` stream, the operator acting through the
+  admin routes, reconnects and sleeps on the streams, and engine deaths on the schedule
+  `chaos:` declares. The conservation, ordering and SSE-equality assertions are the
+  milestone: 40 guests, an hour compressed, everything below the requests real.
+
+The scenario planner (`tests/support/party_scenario.py`) and the executor
+(`tests/support/party_sim.py`) live in `tests/support/`, so the bounded files and the
+full party share one ledger vocabulary. A new load experiment is a profile file and a
+`--party-profile` flag; raising MINUTES is no longer the whole job — it is one field.
