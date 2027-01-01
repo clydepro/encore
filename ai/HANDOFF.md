@@ -1,4 +1,4 @@
-# Handoff — after AIG step 15 (the installer)
+# Handoff — after AIG step 16 (Party Simulation)
 
 For whoever picks this up next. Read with
 [`current-phase.md`](current-phase.md) (what was done) and
@@ -13,10 +13,15 @@ that hardware asks the Builder to produce (#51, merged as #54), whose verificati
 more (#52, #55) — both fixed on this branch, together with
 [#57](https://github.com/clydepro/encore/issues/57), which those two found: the grey tiles had a
 third cause, and the feature that was supposed to have prevented them had never been switched on.
-The dependency-alert chore
-[#40](https://github.com/clydepro/encore/pull/40) has merged, closing
-[#39](https://github.com/clydepro/encore/issues/39), so the planned work is milestone 16 and the
-unplanned work is what hardware keeps turning up.** The
+The dependency alert chore merged twice more: #40/#39, then
+[#66](https://github.com/clydepro/encore/pull/66)/#65 — the `uv-audit` gate, answered for
+everything the lockfile can answer and filed for the one it cannot.**
+**Phase 7 was that chore, and
+[PR #68](https://github.com/clydepro/encore/pull/68) closed AIG step 16 for
+[#67](https://github.com/clydepro/encore/issues/67): the Party Simulation driver runs the
+profiles end to end — 40 concurrent HTTP guests with live SSE streams over a Builder-published
+15,000-song library — and the ledgers close exactly.** The planned work is step 17
+(documentation); the unplanned work is what hardware keeps turning up. The
 appliance now installs itself:
 `sudo ENCORE_ADMIN_PASSWORD='…' ./scripts/encore-install install`, from a clone, on a machine that
 had nothing on it a minute before. A guest scans a code printed by the appliance itself, an
@@ -89,9 +94,23 @@ shaped like a feature: the reuse path sat inside `if options.enrich`, so `--offl
 operator chooses *because* they care about the library — rewrote every previously enriched value back
 to the tags. Asking nothing is now free and forgetting is not.
 
-1657 tests pass in the standard gate, 93.7% coverage of `encore/`, `ruff` and strict `mypy` clean
-across `encore/`, `apps/`, `tests/` and `tools/`. Three new ADRs (014, 015, 016), and a regression
-file for every numbered failure above.
+**#67 is the one to read before you assert about a database you did not ask.** The party
+simulation's first conservation ledger asserted `accepted == rows + removals + clears`, written
+from the admin routes' docstrings, and it disagreed with `runtime.db` by exactly the removals.
+The database was right: `QueueService.remove` *marks* a waiting row `REMOVED` and compacts the
+positions; `clear` is the only admin action that *deletes*; the removed row stays, because it is
+SAPRS 8.8's audit trail. The general form is #41's sentence one layer up — **an assertion written
+from a diagram tests the diagram**; the ledger that matters is the one written after the rows
+disagreed, which states both sums (conservation and composition) so the distinction is guarded by
+arithmetic rather than remembered in prose. #52's class showed up a second time in this phase's
+own data, smaller: three profile fields had been declared in every TOML since milestone 2 and
+read by nothing, and the fix is not just the consumers but
+`tests/unit/test_party_scenario.py`, which fails when a declared field goes decorative again.
+
+1700 tests pass in the standard gate, 93.7% coverage (95.1% of `encore/` lines), `ruff` and
+strict `mypy` clean across `encore/`, `apps/`, `tests/` and `tools/`. Three new ADRs (014, 015,
+016), and a regression file for every numbered product failure; #67's finding changed no product
+code — the party's own ledger assertions are where that lesson lives now.
 
 **Nothing here has met a Raspberry Pi.** The sentence was written in the last handoff about the
 guest interface and about the administrative interface; now it is about the install itself, and it
@@ -112,33 +131,34 @@ that ran for hours. What has *not* met hardware is the 1 GB RAM case and the rem
 
 ## Start here
 
-1. **`docs/adr/ADR-014-*.md`** — why the installer is a third application rather than a bash
-   script, a module of the Server, or a wheel someone downloads first; and why the repository layout
-   grew a directory, which AIG 5 says needs an ADR to happen.
-2. **`apps/installer/layout.py`** — the only place in the package where an absolute path appears,
-   and the table the removal scopes and the deletion safety check are both derived from. Read this
-   before `plan.py`; everything else is commentary on it.
-3. **`apps/installer/plan.py`** — what the installer believes it is doing, as pure data. No
-   effects, no `exists()` calls, one function per lifecycle command. If you want to know whether a
-   second install does nothing, this is where the answer lives and `tests/unit/test_installer_plan.py`
-   is where it is asserted.
-4. **`apps/installer/execute.py`** — the only module that changes anything, and the one that
-   refuses a deletion outside `Layout.owned_roots`.
-5. **`apps/installer/system.py`** — the two seams, and the questions the machine is allowed to be
-   asked. `search_path` is the one owner of "where a host binary is" (#38), `systemd_running` of
-   "does this machine have a service manager" (#43), `interpreter_of`/`interpreter_blocker`/
-   `resolve` of "can the account in `User=` execute what `ExecStart` names" (#46), and `observe()`
-   is the one place anything is looked up, once, so `execute.py` decides effects and never facts.
-   Three rules learned the hard way, and they are the same rule: a field that carries two facts lets
-   every consumer choose which one it meant; a permission bit is not an answer about an identity;
-   and a double that cannot build the combination cannot test it. When a step there starts calling
-   `os.geteuid()` or `Path.exists()` directly, the test double has already started lying.
-6. **`docs/Administrator-Guide.md`'s installation section** — the manual steps, which are the
-   specification the installer is measured against. Where the two disagree, one of them has a bug
-   and it is not necessarily the installer's.
+1. **`tests/support/party_scenario.py`** — the party as pure data: profile plus corpus in, one
+   frozen `PartyPlan` out, whose `ExpectedCounts` must equal the profile's arithmetic exactly. The
+   installer's `plan.py` is the precedent, and the shape is the point: a scenario nobody can
+   review without running it is a scenario that reviews itself, and #52's class (a declared field
+   with no reader) is what the planner's checks exist to keep out.
+2. **`tests/support/party_sim.py`** — the executor, and every decision about what the party is
+   allowed to compress: the conductor crosses into the appliance only the way a request does
+   (ADR-012, module docstring), guest 0 is the SSE sentinel on purpose, and the operator acts
+   while the queue is still because a ledger needs a moment to count against.
+3. **`tests/party_simulation/test_party_simulation.py`** — the six scenarios, and `_assert_ledger_closes`,
+   which is the #67 finding kept as arithmetic: removals mark rows, clears delete them, and both
+   sums are asserted against the table rather than the prose.
+4. **`docs/adr/ADR-012-*.md` and `ADR-011-*.md`** — the two rules a party is most likely to
+   violate quietly. If the FIFO walk in the driver ever fails, read them before reading the diff.
+5. **`apps/installer/`** — unchanged from step 15, and still the model for the above: `layout.py`
+   (the one place an absolute path appears), `plan.py` (pure), `execute.py` (the only writer),
+   `system.py` (the seams and the questions the machine is allowed to be asked). When a step
+   there starts calling `os.geteuid()` or `Path.exists()` directly, the test double has already
+   started lying.
+6. **The documentation itself** — step 17's subject is everything above this list: the SAPRS, the
+   AIG's delivered promises, `docs/Administrator-Guide.md`'s manual steps (which are the
+   specification the installer is measured against, and where the two disagree one of them has a
+   bug and it is not necessarily the installer's), and the claims in `docs/` that the party just
+   proved or disproved.
 
-Then `tests/integration/test_installer_lifecycle.py`, which is this phase told as assertions, and
-`tests/e2e/test_installed_appliance.py`, which installs an appliance and then boots it.
+Then `tests/party_simulation/README.md`, which is this phase told as instructions, and the two
+bounded files (`test_queue_and_playback.py`, `test_admin_in_the_room.py`), which are why the
+driver's assertions read the way they do.
 
 ## Things that will surprise you
 
@@ -243,17 +263,21 @@ Then `tests/integration/test_installer_lifecycle.py`, which is this phase told a
   what `segno` itself writes plus the standard module-count formula, because this segno version
   ships no decoder and a raster round trip would drag Pillow into a test of a URL.
 
-## If you pick up step 16 (Party Simulation)
+## If you pick up step 17 (Documentation) — or the party after it
 
-- The installer's seams are the model for "test the thing that touches a machine": a pure planner,
-  an executor behind an interface, and a host that is an argument to `main()`. A simulation driver
-  wants the same shape — a scenario in, a ledger out — and `tests/party_simulation/` is closest to
-  `apps/installer/plan.py` in spirit than to anything in `encore/`.
-- `tests/integration/test_real_mpv.py` skips where mpv is absent and is the only place a real
-  player is driven. A party of 400 guests against a real mpv is a different test and it is allowed
-  to be slow and opt-in.
-- The 15,000-song corpus generator exists (`tests/support/`, used by the performance suite). What
-  does not exist is a scenario with hundreds of concurrent HTTP clients, which is the half of
-  milestone 16 the current simulations cannot fake their way through.
+- The installer's seams remain the model for "test the thing that touches a machine": a pure
+  planner, an executor behind an interface, a host that is an argument. Step 16 proved the model
+  transfers: `tests/support/party_scenario.py` is `apps/installer/plan.py` aimed at a party, and
+  `party_sim.py` is `execute.py` whose machine is an appliance. A step 18 of this shape would
+  copy the pattern a third time, not invent one.
+- The party suite is the slowest thing in the repository and the only one that runs nightly; that
+  schedule is load-bearing. A green PR that never ran the party is a PR that tested everything
+  except the milestone's claim, so if `long-running` starts failing or drifting, fix the job
+  before anything else — `ai/current-phase.md` item 3 is the budget question it will raise first.
+- The stress profile (120 guests, four minutes of weather each) has never been run anywhere; the
+  baseline hour has never met a Pi. Those two runs are the hardware checklist step 15 owed, and
+  step 16 gave it a reason: the product is the machine that does both at once. The stress profile
+  is also the file to re-check before promising anything about `queue.max_items` to a real venue —
+  refusals are cheap to simulate and expensive to get wrong.
 - Coverage: `apps/installer` is not in coverage's `source`, and neither is `apps/server`. If that
   is wanted, decide it in `docs/Developer/Testing.md` rather than by editing `fail_under` silently.

@@ -23,7 +23,7 @@ or too early.
 | 13 | SSE | **Done — `encore/services/sse_publisher.py`, `/events`** |
 | 14 | Administrative interface | **Done — `encore/api/auth.py`, `controllers/admin.py`, `templates/admin/`, `services/{admin,statistics}_service.py`** |
 | 15 | Installer | **Done — `apps/installer/`, `scripts/encore-install`, ADR-014/015 (#32, #38, #41, #43, #44, #46)** |
-| 16 | Party Simulation | Not started |
+| 16 | Party Simulation | **Done — `tests/support/party_scenario.py`, `party_sim.py`, `tests/party_simulation/` (#67, #68)** |
 | 17 | Documentation | Ongoing |
 
 The steps are ordered, not independent: 2–4 are the ground that 5 and 6 stand
@@ -260,8 +260,12 @@ them (`container.py` still builds config and logging only — the wiring belongs
   agrees with whatever it is asked is not a check*, and `RecordingRunner` answered every `chown`
   with success while the real command failed. Everything the suite asserts about a machine it
   cannot see is provisional in exactly this way.
-- **The full Party Simulation driver** (milestone 16). The shape of a party with an operator in it
-  is simulated and its ledger asserted; 15,000 songs and hundreds of HTTP guests are not.
+- **The full Party Simulation driver** — done (#67, #68): the profiles run end to end, 40 HTTP
+  guests with live streams over a Builder-published 15,000-song library, nightly. What the driver
+  still has not met: a Raspberry Pi (the baseline hour was measured on a faster machine, and the
+  stress profile has never run anywhere), and a real `mpv` (the party drives `MockMpv` like every
+  other suite; `tests/integration/test_real_mpv.py` remains the only place a real player is asked,
+  and a party against one is allowed to be opt-in).
 
 - Any HTTP endpoint, template, static asset or SSE stream.
 - Any *running* service. `encore/playback/` has driven a real mpv (0.35.1, `--ao=null`) in
